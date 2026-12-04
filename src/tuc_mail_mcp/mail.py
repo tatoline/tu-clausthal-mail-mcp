@@ -31,6 +31,7 @@ from .models import (
 from .search import criteria
 
 HEADER = "HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID IN-REPLY-TO REFERENCES)"
+THREAD_HEADER = "HEADER.FIELDS (MESSAGE-ID IN-REPLY-TO REFERENCES)"
 SCAN = 100
 
 
@@ -53,19 +54,43 @@ def fetch_one(client: IMAPClient, uid: int, fields: list[str]) -> dict[bytes, An
 
 
 def summaries(
-    client: IMAPClient, folder: str, account: str, validity: int, uids: list[int]
+    client: IMAPClient,
+    folder: str,
+    account: str,
+    validity: int,
+    uids: list[int],
+    section: str = HEADER,
 ) -> list[Summary]:
     output = []
     for batch in batched(uids, 25):
-        rows = client.fetch(list(batch), ["FLAGS", peek(HEADER, mime.MAX_HEADER + 1)])
+        rows = client.fetch(list(batch), ["FLAGS", peek(section, mime.MAX_HEADER + 1)])
         for uid in batch:
             if uid in rows:
                 key = MessageId(account=account, folder=folder, uidvalidity=validity, uid=uid)
                 row = rows[uid]
                 output.append(
-                    mime.headers(key, payload(row, HEADER, mime.MAX_HEADER + 1), row[b"FLAGS"])
+                    mime.headers(key, payload(row, section, mime.MAX_HEADER + 1), row[b"FLAGS"])
                 )
     return output
+
+
+def filter_files(
+    client: IMAPClient, uids: list[int], wanted: bool, limit: int
+) -> tuple[list[int], int]:
+    selected = []
+    examined = 0
+    for batch in batched(uids[:SCAN], 25):
+        rows = client.fetch(list(batch), ["BODYSTRUCTURE"])
+        for uid in batch:
+            examined += 1
+            if uid not in rows:
+                continue
+            _, files = mime.parts(rows[uid][b"BODYSTRUCTURE"])
+            if bool(files) == wanted:
+                selected.append(uid)
+                if len(selected) == limit:
+                    return selected, examined
+    return selected, examined
 
 
 def related(seed: Summary, candidates: list[Summary]) -> list[Summary]:
@@ -159,28 +184,10 @@ class Mailbox:
                 "UTF-8" if any(isinstance(k, bytes) and not k.isascii() for k in keys) else None
             )
             uids = sorted(client.search(keys, charset=charset), reverse=True)
-            selected = []
-            examined = 0
-            for batch in batched(uids[:SCAN], 25):
-                rows = (
-                    client.fetch(list(batch), ["BODYSTRUCTURE"])
-                    if has_attachments is not None
-                    else {}
-                )
-                for uid in batch:
-                    examined += 1
-                    if has_attachments is not None:
-                        if (
-                            uid not in rows
-                            or bool(mime.parts(rows[uid][b"BODYSTRUCTURE"])[1])
-                            != has_attachments
-                        ):
-                            continue
-                    selected.append(uid)
-                    if len(selected) == limit:
-                        break
-                if len(selected) == limit:
-                    break
+            selected = uids[:limit]
+            examined = len(selected)
+            if has_attachments is not None:
+                selected, examined = filter_files(client, uids, has_attachments, limit)
             cursor = (
                 MessageId(
                     account=self.account,
@@ -292,12 +299,27 @@ class Mailbox:
                 selected = uids[:SCAN]
                 if seed_folder:
                     selected = list(dict.fromkeys([email_id.uid, *selected]))
-                candidates.extend(summaries(client, folder, self.account, validity, selected))
+                candidates.extend(
+                    summaries(client, folder, self.account, validity, selected, THREAD_HEADER)
+                )
             if not candidates or candidates[0].id != email_id:
                 raise MailError("Thread starting message unavailable.")
             matches = related(candidates[0], candidates)
+            # Only request names and subjects for messages that will be returned.
+            by_folder: dict[str, list[MessageId]] = defaultdict(list)
+            for match in matches[:limit]:
+                by_folder[match.id.folder].append(match.id)
+            details = {}
+            for folder, ids in by_folder.items():
+                validity = self._select(client, folder, ids[0])
+                for item in summaries(
+                    client, folder, self.account, validity, [key.uid for key in ids]
+                ):
+                    details[item.id] = item
             return Thread(
-                messages=matches[:limit],
+                messages=[details[m.id] for m in matches[:limit] if m.id in details],
                 scanned=len(candidates),
-                truncated=truncated or len(matches) > limit,
+                truncated=truncated
+                or len(matches) > len(details)
+                or any(m.headers_truncated for m in candidates),
             )

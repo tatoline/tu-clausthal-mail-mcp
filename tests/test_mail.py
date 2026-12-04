@@ -8,7 +8,7 @@ from test_mime import PLAIN, TREE
 from tuc_mail_mcp import mime
 from tuc_mail_mcp.config import Settings
 from tuc_mail_mcp.connection import MailError
-from tuc_mail_mcp.mail import HEADER, Mailbox
+from tuc_mail_mcp.mail import HEADER, THREAD_HEADER, Mailbox
 from tuc_mail_mcp.models import MessageId
 from tuc_mail_mcp.search import criteria
 
@@ -25,11 +25,12 @@ def box():
         assert all(
             f in {"FLAGS", "BODYSTRUCTURE"} or f.startswith("BODY.PEEK[") for f in fields
         )
+        section = THREAD_HEADER if THREAD_HEADER in str(fields) else HEADER
         return {
             uid: {
                 b"FLAGS": (),
                 b"BODYSTRUCTURE": TREE if uid == 2 else PLAIN,
-                f"BODY[{HEADER}]<0>".encode(): f"Subject: Same\r\nMessage-ID: <{uid}@demo>\r\n{links.get(uid, '')}\r\n".encode(),
+                f"BODY[{section}]<0>".encode(): f"Subject: Same\r\nMessage-ID: <{uid}@demo>\r\n{links.get(uid, '')}\r\n".encode(),
                 b"BODY[1.1]<0>": b"hello",
                 b"BODY[2]<0>": b"ZGVtbw==",
             }
