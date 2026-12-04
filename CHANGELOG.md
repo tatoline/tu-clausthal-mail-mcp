@@ -6,4 +6,4 @@
 - Added local stdio and single-owner OAuth-protected Streamable HTTP.
 - Added Windows, macOS, Linux and container setup instructions, offline protocol tests and CI.
 
-The official Python client is covered by tests. University Exchange, external identity providers and vendor AI clients still need authorized end-to-end validation.
+The official Python client is covered by tests. MCP Inspector 2.17 verified stdio discovery. Docker Compose served OAuth discovery and rejected an unauthenticated MCP request. University Exchange, external identity providers and vendor AI clients still need authorized end-to-end validation.

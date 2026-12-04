@@ -21,7 +21,7 @@ The server provides ten read-only tools. It cannot send mail, create drafts, mov
 | `list_attachments` | MIME parts, filenames, types, inline status and encoded sizes |
 | `get_attachment` | One explicitly selected, size-limited file as base64 |
 
-The official Python MCP client has been tested over stdio and authenticated Streamable HTTP. All ten tools have run against a fictional TLS IMAP server. Live TU Exchange, ChatGPT, Secure MCP Tunnel, Claude Desktop and a production OAuth provider remain unverified. See [protocol notes and limits](docs/protocol.md).
+The official Python MCP client has been tested over stdio and authenticated Streamable HTTP. MCP Inspector 2.17 also discovered the tools from a clean wheel installation over stdio. All ten tools have run against a fictional TLS IMAP server. Live TU Exchange, ChatGPT, Secure MCP Tunnel, Claude Desktop and a production OAuth provider remain unverified. See [protocol notes and limits](docs/protocol.md).
 
 ## Install locally
 

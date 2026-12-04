@@ -42,6 +42,6 @@ Run `(Resolve-Path .venv\Scripts\tuc-mail.exe).Path` in the checkout to find the
 
 For any trusted stdio client, use the executable and argument array above with the appropriate path, typically `/home/student/...` on Linux. In a terminal, stdio waits silently for protocol input. Use `check` for an interactive login test. Do not enable a client feature that automatically relays local stdio to other users.
 
-For an OAuth-capable Streamable HTTP client, follow the [HTTP guide](http.md) and supply the canonical HTTPS URL ending in `/mcp`. The server has no legacy SSE-only endpoint. The official SDK client is tested on both transports. Vendor-specific clients remain unverified.
+For an OAuth-capable Streamable HTTP client, follow the [HTTP guide](http.md) and supply the canonical HTTPS URL ending in `/mcp`. The server has no legacy SSE-only endpoint. The official SDK client is tested on both transports. MCP Inspector 2.17 listed all ten tools over stdio. Vendor-specific clients remain unverified.
 
 [Claude remote connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) originate from Anthropic's cloud even in Desktop. A loopback URL alone cannot work. Anthropic lists individual and managed plans, with a one-connector limit on Free and organization controls on managed plans. Check current eligibility and OAuth compatibility. Avoid workspace-wide access to a personal instance.

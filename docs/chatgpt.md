@@ -18,15 +18,16 @@ A local stdio command works for desktop MCP clients. ChatGPT web cannot launch t
 
 1. In [Platform settings](https://platform.openai.com/settings/organization), create a tunnel and associate the intended Platform organization and ChatGPT workspace. Creation needs Tunnels Read and Manage. Operating and selecting it need Read and Use. Limit access to the intended operator.
 2. Install the official [tunnel-client](https://github.com/openai/tunnel-client/releases/latest) on the trusted host. Supply a restricted runtime API key through `CONTROL_PLANE_API_KEY` using a private process environment. Keep it separate from university credentials and chat.
-3. Use `tunnel-client help quickstart` to confirm your version's HTTP profile syntax. Configure the private HTTPS URL, matching the resource identity, and the tunnel ID. An illustrative invocation in a POSIX shell follows. Set `TUNNEL_ID` locally first.
+3. Use `tunnel-client help quickstart` to confirm your version's HTTP profile syntax. Configure the private HTTPS URL, matching the resource identity, and the tunnel ID. An illustrative invocation in a POSIX shell follows. Set `TUNNEL_ID` locally first. Replace the example issuer origin with your exact trusted origin. The [tunnel configuration reference](https://github.com/openai/tunnel-client/blob/master/docs/configuration.md) requires explicitly trusting separate OAuth metadata origins. Review the sample profile and limit it to the intended service.
 
 ```sh
-tunnel-client init --profile tuc-mail --tunnel-id "$TUNNEL_ID" --mcp-server-url https://mail.example.org/mcp
+export MCP_OAUTH_TRUSTED_ORIGINS=https://identity.example.org
+tunnel-client init --sample sample_mcp_with_dcr --profile tuc-mail --tunnel-id "$TUNNEL_ID" --mcp-server-url https://mail.example.org/mcp
 tunnel-client doctor --profile tuc-mail --explain
 tunnel-client run --profile tuc-mail
 ```
 
-4. Keep the process running. Restrict its local admin interface. Discovery can traverse the tunnel, but the authorization server and browser consent flow need separate reachability. Verify resource URL and audience handling with your actual client. If they do not match, stop and resolve the deployment. Keep all token checks enabled.
+4. Keep the process running. Restrict its local admin interface. The [tunnel onboarding guide](https://github.com/openai/tunnel-client/blob/master/docs/onboarding.md) describes discovery URL rewriting. The authorization server and browser consent flow need separate reachability. Verify resource URL and audience handling with your actual client. If they do not match, stop and resolve the deployment. Keep all token checks enabled.
 5. Choose **Tunnel** in ChatGPT and select the associated tunnel. If absent, check workspace association and Tunnels Use permission.
 
 ## Connect privately
