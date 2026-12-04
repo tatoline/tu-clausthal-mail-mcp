@@ -65,3 +65,24 @@ def test_interruption(factory):
     with pytest.raises(MailError, match="timed out"), Connections(settings()).open():
         raise TimeoutError("private details")
     factory.return_value.shutdown.assert_called_once()
+
+
+@patch("tuc_mail_mcp.connection.IMAPClient")
+def test_certificate_failure_stops_before_login(factory):
+    factory.side_effect = ssl.SSLCertVerificationError("private details")
+    with (
+        pytest.raises(MailError, match="certificate verification failed"),
+        Connections(settings()).open(),
+    ):
+        pytest.fail("unexpected connection")
+    factory.assert_called_once()
+
+
+@patch("tuc_mail_mcp.connection.IMAPClient")
+def test_login_disabled_without_plain(factory):
+    client = factory.return_value
+    client.has_capability.side_effect = lambda capability: capability == "LOGINDISABLED"
+    with pytest.raises(MailError, match="No compatible"), Connections(settings()).open():
+        pytest.fail("unexpected login")
+    client.login.assert_not_called()
+    client.plain_login.assert_not_called()

@@ -1,12 +1,14 @@
 """Exercise the installed stdio interface against a loopback TLS IMAP fixture."""
 
 import asyncio
+import base64
 import re
 import socketserver
 import ssl
 import sys
 import threading
 
+import pytest
 import trustme
 from imapclient.imap_utf7 import encode
 from mcp import Client, StdioServerParameters
@@ -31,7 +33,15 @@ class Fixture(socketserver.StreamRequestHandler):
             tag, cmd = raw.rstrip().split(b" ", 1)
             self.server.commands.append(cmd.split()[0])
             if cmd == b"CAPABILITY":
-                self.line(b"* CAPABILITY IMAP4rev1")
+                self.line(
+                    b"* CAPABILITY IMAP4rev1" + (b" AUTH=PLAIN" if self.server.plain else b"")
+                )
+            elif cmd == b"AUTHENTICATE PLAIN":
+                self.line(b"+ ")
+                assert (
+                    base64.b64decode(self.rfile.readline())
+                    == b"\0tu-clausthal\\fiction\0sample-only"
+                )
             elif cmd == rb'LOGIN "tu-clausthal\\fiction" "sample-only"':
                 pass
             elif cmd.startswith(b"LIST "):
@@ -92,7 +102,8 @@ sys.exit(main())
 """
 
 
-def test_all_tools_over_stdio_and_tls(tmp_path):
+@pytest.mark.parametrize("plain", [False, True])
+def test_all_tools_over_stdio_and_tls(tmp_path, plain):
     ca = trustme.CA()
     certificate = tmp_path / "test-ca.pem"
     ca.cert_pem.write_to_path(certificate)
@@ -133,7 +144,7 @@ def test_all_tools_over_stdio_and_tls(tmp_path):
             assert server.sections[-1] == b"2"
             assert set(server.commands) == {
                 b"CAPABILITY",
-                b"LOGIN",
+                b"AUTHENTICATE" if plain else b"LOGIN",
                 b"LIST",
                 b"STATUS",
                 b"EXAMINE",
@@ -143,6 +154,7 @@ def test_all_tools_over_stdio_and_tls(tmp_path):
 
     with socketserver.TCPServer(("127.0.0.1", 0), Fixture) as server:
         server.socket = context.wrap_socket(server.socket, server_side=True)
+        server.plain = plain
         server.commands = []
         server.sections = []
         thread = threading.Thread(target=server.serve_forever, daemon=True)

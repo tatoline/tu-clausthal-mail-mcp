@@ -55,3 +55,15 @@ def test_headers():
     assert summary.sender == "" and summary.message_id is None
     broken = headers(KEY, b"Date: invalid\r\n" + b"x" * MAX_HEADER, ())
     assert broken.headers_truncated and broken.date is None
+
+
+def test_partial_base64_and_unknown_charset():
+    part = parts(
+        (b"TEXT", b"PLAIN", (b"CHARSET", b"unknown-charset"), None, None, b"BASE64", 999999, 1)
+    )[0][0]
+    assert body_text(part, b"YWJjZA", True) == "abc"
+
+
+def test_excessive_parts_are_rejected():
+    with pytest.raises(MailError, match="too many"):
+        parts(([PLAIN] * 129, b"MIXED"))
