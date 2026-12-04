@@ -1,0 +1,20 @@
+services:
+  mail:
+    build: .
+    command: ["http", "--container", "--env-file", "/run/mail.env"]
+    user: "${TUC_UID:-65532}:${TUC_GID:-65532}"
+    volumes:
+      - type: bind
+        source: ${TUC_CONFIG:?Set TUC_CONFIG to your private file}
+        target: /run/mail.env
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      MCP_PORT: "8000"
+    ports:
+      - "127.0.0.1:8000:8000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64

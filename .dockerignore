@@ -1,0 +1,10 @@
+**
+!pyproject.toml
+!uv.lock
+!LICENSE
+!README.md
+!src/
+!src/tuc_mail_mcp/
+!src/tuc_mail_mcp/*.py
+**/__pycache__/
+**/*.pyc
