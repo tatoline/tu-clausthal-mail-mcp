@@ -2,7 +2,7 @@
 
 Read your TU Clausthal Exchange mailbox from an MCP client. Each student runs a separate Python process with their own TUC account. This independent community project has no university affiliation or endorsement.
 
-**Before connecting an assistant**, check whether it may process the correspondence. Even a locally installed server can send private mail to a cloud AI provider through its client. Read the [privacy and security guide](SECURITY.md) first.
+**Cloud AI and your mailbox.** If you connect this server to ChatGPT, Claude or another cloud AI assistant, retrieved email headers, bodies and attachments can be sent to that provider, even when the MCP server runs on your PC. To keep mailbox data out of cloud AI services, use a local MCP client with a locally running model. Check TU Clausthal policies before using a cloud assistant with university correspondence. See the [privacy and security guide](SECURITY.md).
 
 ## What works
 
