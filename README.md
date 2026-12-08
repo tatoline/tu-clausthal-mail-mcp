@@ -6,7 +6,9 @@ Read your TU Clausthal Exchange mailbox from an MCP client. Each student runs a 
 
 ## What works
 
-The server starts in read-only mode with ten tools. With [write access enabled](docs/write.md), it can send and forward mail, reply or reply-all, save and send drafts, change read and starred flags, move messages, use Trash, and create or rename folders. Each mailbox change requires review and confirmation. There is no background sync, mailbox database, analytics or shared account service.
+The server starts with ten read-only tools. With [write access enabled](docs/write.md), it offers 23 tools in total. There is no background sync, mailbox database, analytics or shared account service.
+
+### Read-only tools
 
 | Tool | Result |
 | --- | --- |
@@ -20,6 +22,26 @@ The server starts in read-only mode with ten tools. With [write access enabled](
 | `get_email_thread` | Related headers linked by message IDs across selected folders |
 | `list_attachments` | MIME parts, filenames, types, inline status and encoded sizes |
 | `get_attachment` | One explicitly selected, size-limited file as base64 |
+
+### Opt-in write tools
+
+These tools prepare an action for review. Use `confirm_mail_action` to approve it or `cancel_mail_action` to discard it. See the [write setup and limits](docs/write.md).
+
+| Tool | What it prepares or does |
+| --- | --- |
+| `send_email` | Prepare a new message with To, CC, BCC and optional attachments |
+| `create_draft` | Prepare a new draft in Exchange |
+| `update_draft` | Prepare a replacement for a saved draft |
+| `send_draft` | Prepare a saved draft for sending |
+| `reply_to_email` | Prepare a threaded reply or reply-all |
+| `forward_email` | Prepare a text forward or attach the complete original message |
+| `set_email_flags` | Prepare marking a message read, unread, starred or unstarred |
+| `move_email` | Prepare moving a message to another folder |
+| `trash_email` | Prepare moving a message to Trash |
+| `create_folder` | Prepare creating a mailbox folder |
+| `rename_folder` | Prepare renaming a mailbox folder |
+| `confirm_mail_action` | Show the prepared action for approval, then apply it once if approved |
+| `cancel_mail_action` | Discard a prepared action |
 
 The official Python MCP client has been tested over stdio and authenticated Streamable HTTP. The write suite uses a loopback SMTP server and checks confirmation, replay, and mailbox behavior. Live IMAP login has been confirmed on one TU account. Live SMTP delivery, ChatGPT, Secure MCP Tunnel, Claude Desktop and a production OAuth provider remain unverified. See [protocol notes and limits](docs/protocol.md).
 
