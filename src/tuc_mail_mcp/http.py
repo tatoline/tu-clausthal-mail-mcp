@@ -11,8 +11,11 @@ from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, field_validator
 from starlette.applications import Starlette
 
+from .compose import MAX_WIRE_BYTES
 from .mail import Mailbox
 from .server import INSTRUCTIONS, register
+from .write_mail import WRITE_SCOPE, WriteMailbox
+from .write_tools import register_writes
 
 SCOPE = "mail.read"
 
@@ -24,6 +27,7 @@ class HTTPSettings(BaseModel):
     jwks: AnyHttpUrl = Field(alias="MCP_JWKS_URL")
     owner: str = Field(alias="MCP_OWNER_SUB", min_length=1, repr=False)
     port: int = Field(default=8000, alias="MCP_PORT", ge=1, le=65535)
+    enable_writes: bool = Field(default=False, alias="MCP_ENABLE_WRITES")
 
     @field_validator("issuer", "resource", "jwks")
     @classmethod
@@ -85,12 +89,19 @@ class OwnerVerifier:
             return None
 
 
-def http_app(mail: Mailbox, settings: HTTPSettings) -> Starlette:
+def http_app(
+    mail: Mailbox,
+    settings: HTTPSettings,
+    *,
+    writes: WriteMailbox | None = None,
+) -> Starlette:
+    if settings.enable_writes != (writes is not None):
+        raise ValueError("HTTP write configuration is incomplete.")
     auth = AuthSettings(
         issuer_url=settings.issuer,
         resource_server_url=settings.resource,
         validate_token_resource=True,
-        required_scopes=[SCOPE],
+        required_scopes=[SCOPE, WRITE_SCOPE] if writes else [SCOPE],
     )
     server = register(
         MCPServer(
@@ -101,6 +112,8 @@ def http_app(mail: Mailbox, settings: HTTPSettings) -> Starlette:
         ),
         mail,
     )
+    if writes is not None:
+        register_writes(server, writes, remote=True)
     host = urlsplit(str(settings.resource)).netloc
     security = TransportSecuritySettings(
         allowed_hosts=[host, f"127.0.0.1:{settings.port}", f"localhost:{settings.port}"],
@@ -109,6 +122,6 @@ def http_app(mail: Mailbox, settings: HTTPSettings) -> Starlette:
     return server.streamable_http_app(
         stateless_http=True,
         json_response=True,
-        max_request_body_size=65536,
+        max_request_body_size=MAX_WIRE_BYTES if writes else 65536,
         transport_security=security,
     )

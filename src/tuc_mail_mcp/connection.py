@@ -13,6 +13,12 @@ from .config import Settings
 HOST = "exchange.tu-clausthal.de"
 
 
+def tls_context() -> ssl.SSLContext:
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    return context
+
+
 class MailError(Exception):
     """Only fixed, safe messages may cross the tool boundary."""
 
@@ -23,10 +29,18 @@ class Connections:
         self._login_lock = Lock()
         self._blocked = False
 
-    def _authenticate(self, client: IMAPClient) -> None:
+    @contextmanager
+    def login_attempt(self) -> Iterator[None]:
         with self._login_lock:
             if self._blocked:
                 raise MailError("Login paused. Check credentials and restart the server.")
+            yield
+
+    def pause_login(self) -> None:
+        self._blocked = True
+
+    def _authenticate(self, client: IMAPClient) -> None:
+        with self.login_attempt():
             username = self.settings.login
             password = self.settings.password.get_secret_value()
             try:
@@ -38,7 +52,7 @@ class Connections:
                     # imaplib quotes the password only. Escape the domain separator.
                     client.login('"' + username.replace("\\", "\\\\") + '"', password)
             except LoginError:
-                self._blocked = True
+                self.pause_login()
                 raise MailError(
                     "Login failed. Check your TUC account and restart the server."
                 ) from None
@@ -46,15 +60,15 @@ class Connections:
     @contextmanager
     def open(self) -> Iterator[IMAPClient]:
         try:
-            context = ssl.create_default_context()
-            context.minimum_version = ssl.TLSVersion.TLSv1_2
             client = IMAPClient(
-                HOST, port=993, ssl=True, ssl_context=context, timeout=15, use_uid=True
+                HOST, port=993, ssl=True, ssl_context=tls_context(), timeout=15, use_uid=True
             )
             try:
                 self._authenticate(client)
                 yield client
-                client.logout()
+                # A lost logout response does not reverse a successful operation.
+                with suppress(Exception):
+                    client.logout()
             finally:
                 with suppress(Exception):
                     client.shutdown()

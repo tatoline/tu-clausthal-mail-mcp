@@ -7,18 +7,19 @@ import warnings
 from pathlib import Path
 
 import uvicorn
+from pydantic import TypeAdapter
 
 from .config import Settings, environment
 from .connection import MailError
 from .http import HTTPSettings, http_app
 from .mail import Mailbox
 from .server import local_server
+from .write_mail import WriteMailbox, WriteSettings
+from .write_tools import register_writes
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Independent read-only TU Clausthal mail MCP server"
-    )
+    parser = argparse.ArgumentParser(description="Independent TU Clausthal mail MCP server")
     parser.add_argument("mode", choices=["stdio", "check", "http"], default="stdio", nargs="?")
     parser.add_argument(
         "--env-file",
@@ -42,8 +43,15 @@ def main() -> int:
             print("Authenticated over verified TLS.")
         elif args.mode == "http":
             settings = HTTPSettings.model_validate(values)
+            writes = None
+            if settings.enable_writes:
+                if not TypeAdapter(bool).validate_python(
+                    values.get("TUC_ENABLE_WRITES", False)
+                ):
+                    raise MailError("Set TUC_ENABLE_WRITES=true to enable remote writes.")
+                writes = WriteMailbox(mail, WriteSettings.model_validate(values))
             uvicorn.run(
-                http_app(mail, settings),
+                http_app(mail, settings, writes=writes),
                 host="0.0.0.0" if args.container else "127.0.0.1",
                 port=settings.port,
                 access_log=False,
@@ -52,7 +60,12 @@ def main() -> int:
                 limit_concurrency=16,
             )
         else:
-            local_server(mail).run()
+            server = local_server(mail)
+            if TypeAdapter(bool).validate_python(values.get("TUC_ENABLE_WRITES", False)):
+                register_writes(
+                    server, WriteMailbox(mail, WriteSettings.model_validate(values))
+                )
+            server.run()
     except MailError as exc:
         print(str(exc), file=sys.stderr)
         return 1
