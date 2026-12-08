@@ -1,6 +1,30 @@
-# Claude Desktop and other MCP clients
+# Connect an MCP client
 
 Review [privacy](../SECURITY.md) and run the [local login check](../README.md) first. The examples use the executable installed by uv. The MCP client starts and stops the server. No port, tunnel or OAuth service is needed for stdio.
+
+## Codex
+
+Run this from the checkout after the [local setup](../README.md#install-locally). Use the same private file you used for the login check.
+
+### Windows PowerShell
+
+```powershell
+$server = (Resolve-Path .venv\Scripts\tuc-mail.exe).Path
+$config = Join-Path $env:LOCALAPPDATA 'tuc-mail\mail.env'
+codex mcp add tuc_mail -- "$server" stdio --env-file "$config"
+codex mcp get tuc_mail
+```
+
+### macOS and Linux
+
+```sh
+server="$(pwd)/.venv/bin/tuc-mail"
+config="$HOME/.config/tuc-mail/mail.env"
+codex mcp add tuc_mail -- "$server" stdio --env-file "$config"
+codex mcp get tuc_mail
+```
+
+Open a new Codex chat and ask it to call `check_connection` using `tuc_mail`. Restart the app if the tools are missing. Enable [writes](write.md) in the private file if you want to send mail or change the mailbox. Review each action in the approval form before it runs. The Codex launch command has been checked with live IMAP authentication. The approval flow is covered by automated MCP tests. See [Codex MCP documentation](https://developers.openai.com/codex/mcp).
 
 ## Claude Desktop
 
@@ -42,6 +66,6 @@ Run `(Resolve-Path .venv\Scripts\tuc-mail.exe).Path` in the checkout to find the
 
 For any trusted stdio client, use the executable and argument array above with the appropriate path, typically `/home/student/...` on Linux. In a terminal, stdio waits silently for protocol input. Use `check` for an interactive login test. Do not enable a client feature that automatically relays local stdio to other users.
 
-For [mailbox changes](write.md), use a client that presents MCP form elicitation to the user. For an OAuth-capable Streamable HTTP client, follow the [HTTP guide](http.md) and supply the canonical HTTPS URL ending in `/mcp`. The server has no legacy SSE-only endpoint. The official SDK client is tested on both transports. MCP Inspector 2.17 listed all ten tools over stdio. Vendor-specific clients remain unverified.
+For [mailbox changes](write.md), use a client that presents MCP form elicitation to the user. For an OAuth-capable Streamable HTTP client, follow the [HTTP guide](http.md) and supply the canonical HTTPS URL ending in `/mcp`. The server has no legacy SSE-only endpoint. The official SDK client is tested on both transports. MCP Inspector 2.17 verified the default read-only tool list over stdio. The approval flow for vendor clients has not been verified end to end.
 
 [Claude remote connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) originate from Anthropic's cloud even in Desktop. A loopback URL alone cannot work. Anthropic lists individual and managed plans, with a one-connector limit on Free and organization controls on managed plans. Check current eligibility and OAuth compatibility. Avoid workspace-wide access to a personal instance.

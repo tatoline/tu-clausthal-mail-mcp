@@ -46,4 +46,4 @@ curl -i https://mail.example.org/mcp
 
 Complete consent in the client. Check tool discovery, then call `check_connection`. Stop if another user can access tools. The server verifies signatures using cached issuer public keys and validates tokens locally. It does not introspect revocation on every call. Stop the service immediately if access must end before token expiry.
 
-The test suite covers discovery, signed tokens, owner isolation, scope checks, origin checks and an authenticated SDK request. Live issuer setup, reverse proxy deployment and vendor consent flows are operator-specific and unverified. See the [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+The test suite covers discovery, signed tokens, owner isolation, scope and origin checks, authenticated SDK requests, and write approval and replay protection. Live issuer setup, reverse proxy deployment and vendor consent flows are operator-specific and unverified. See the [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).

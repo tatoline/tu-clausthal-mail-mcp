@@ -5,7 +5,7 @@ Reviewed 4 December 2026 against OpenAI's [custom MCP guide](https://developers.
 ## Eligibility
 
 - OpenAI documents full custom MCP support on ChatGPT web for Business and Enterprise/Edu. Business creation and publication are restricted to admins and owners. Enterprise/Edu admins and owners can grant creation and testing through role-based permissions and control publication. Never publish access to a personal mailbox across a workspace.
-- The Help Center describes read/fetch access for Pro. That does not establish that all ten tools or your chosen tunnel will be available. Free, Go and Plus eligibility for this setup is unconfirmed. A student account alone does not confer workspace privileges.
+- The Help Center documents read/fetch access for Pro. Availability of individual tools and the chosen tunnel depends on the account and workspace. For sending and mailbox changes, verify eligibility for write-enabled custom MCP servers and support for the approval form. Free, Go and Plus eligibility for this setup is unconfirmed. A student account alone does not confer workspace privileges.
 - In the current Plugins flow a separate Developer Mode toggle is unnecessary. Accept the per-server warning only after reviewing the risks. Older Apps or developer interfaces can differ. If the option is missing, check account and workspace policy. A Platform API key alone does not grant ChatGPT permissions.
 
 ## Choose the network path

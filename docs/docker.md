@@ -26,7 +26,7 @@ $config = Join-Path $env:LOCALAPPDATA 'tuc-mail\mail.env'
 docker run --rm -i --read-only --mount "type=bind,src=$config,dst=/run/mail.env,readonly" tuc-mail:0.2.0 check --env-file /run/mail.env
 ```
 
-For a local MCP client use `docker` as the executable, pass the same arguments separately and replace `check` with `stdio`. Expand paths and numeric IDs first. Keep `-i` and omit a TTY. No ports are required.
+For a local MCP client use `docker` as the executable, pass the same arguments separately and replace `check` with `stdio`. Expand paths and numeric IDs first. Keep `-i` and omit a TTY. No ports are required. The Docker `--read-only` switch applies to the container filesystem. To enable sending and mailbox changes, configure [write access](write.md) in the mounted file.
 
 ## OAuth HTTP with Compose
 

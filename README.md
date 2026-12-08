@@ -1,6 +1,6 @@
 # TU Clausthal Mail MCP
 
-Read your TU Clausthal Exchange mailbox from an MCP client. Each student runs a separate Python process with their own TUC account. This independent community project has no university affiliation or endorsement.
+Search and read your TU Clausthal Exchange mailbox from an MCP client. Enable write access to send, reply, forward, work with drafts and organize your mailbox. The server requires confirmation before sending mail or changing your mailbox. Each student runs their own instance. This independent community project has no university affiliation or endorsement.
 
 **Cloud AI and your mailbox.** If you connect this server to ChatGPT, Claude or another cloud AI assistant, retrieved email headers, bodies and attachments can be sent to that provider, even when the MCP server runs on your PC. To keep mailbox data out of cloud AI services, use a local MCP client with a locally running model. Check TU Clausthal policies before using a cloud assistant with university correspondence. See the [privacy and security guide](SECURITY.md).
 
@@ -93,9 +93,20 @@ uv run --no-sync tuc-mail check --env-file "$config"
 
 On success you should see `Authenticated over verified TLS.` Never paste a password, token, configuration file or private mail into a chat or issue.
 
+### Update an existing installation
+
+Close the client that runs the server, especially on Windows where a running executable can block an upgrade. From the existing checkout run:
+
+```sh
+git pull --ff-only
+uv sync --locked --no-dev --python 3.13
+```
+
+Keep your existing private configuration file and reopen the client. If you want sending and mailbox changes, follow the [write setup](docs/write.md). For Docker, rebuild the image from the updated checkout.
+
 ## Connect a client
 
-- [Claude Desktop and other local clients](docs/clients.md) can launch the installed executable over stdio. Start here if your client supports it.
+- [Codex](docs/clients.md#codex), [Claude Desktop](docs/clients.md#claude-desktop) and other local MCP clients can launch the installed executable over stdio.
 - [ChatGPT](docs/chatgpt.md) needs a supported custom connection and OAuth. A private tunnel is an optional network path.
 - [Remote Streamable HTTP](docs/http.md) requires your own compatible authorization server, an HTTPS resource identity and one allowed owner.
 - [Docker](docs/docker.md) provides an optional container for either transport.
@@ -105,10 +116,11 @@ flowchart LR
     A[Local MCP client] -->|stdio| S[Personal MCP server]
     B[Remote MCP client] -->|HTTPS or private tunnel| H[OAuth check]
     H --> S
-    S -->|On-demand IMAP over verified TLS| E[TU Exchange]
+    S -->|IMAP over verified TLS| E[TU Exchange]
+    S -->|SMTP with verified STARTTLS for sending| E
 ```
 
-The official MCP SDK handles schemas and transports. The mailbox layer uses IMAPClient for folder encoding, searches and MIME section retrieval. Results travel back to the requesting client. Only the HTTP variant needs an external OAuth issuer.
+The official MCP SDK handles schemas and transports. The mailbox layer uses IMAP for folders, message retrieval and mailbox changes, and SMTP for outgoing messages. Results travel back to the requesting client. Only the HTTP variant needs an external OAuth issuer.
 
 ## Example requests
 
@@ -119,6 +131,12 @@ The official MCP SDK handles schemas and transports. The mailbox layer uses IMAP
 - What deadlines are mentioned in my recent emails? Cite each message.
 - Show emails containing PDF attachments. Check metadata only.
 - Summarize my correspondence with a particular lecturer. Include my Sent folder.
+
+With [write access enabled](docs/write.md), you can ask for actions such as:
+
+- Draft a reply to this email confirming I can attend, then ask me to review it.
+- Prepare an email to my project group with the updated meeting time.
+- Move the selected message to Archive after I review the action.
 
 Start with narrow date ranges and small result counts. Search uses delivery dates and mailbox order. A thread can be incomplete, and a client may truncate large responses. Verify important dates and decisions in the original mail.
 
@@ -132,6 +150,9 @@ Start with narrow date ranges and small result counts. Search uses delivery date
 | Folder unavailable or stale ID | Run `list_folders` and search again after moves, renames or mailbox resets. |
 | Empty search page | Follow `before` if present. Try narrower filters or a simpler phrase if Exchange rejects a search. |
 | No tools in a desktop client | Use absolute paths, restart the client and check its local MCP policy. |
+| Only the read tools appear | Set `TUC_ENABLE_WRITES=true` in the file the client actually loads and reconnect. For HTTP, enable remote writes and obtain both OAuth scopes. |
+| Sending or composing asks for a sender | Set `TUC_EMAIL` to the primary address of the authenticated mailbox. |
+| A write cannot be confirmed | Use a client that supports MCP approval forms. Review the [write guide](docs/write.md). |
 | HTTP 401 or 403 | Check OAuth discovery, token type, owner, audience, scope and proxy header handling. Never share a token for diagnosis. |
 
 ## Development
