@@ -5,7 +5,7 @@ Use a current Linux-container Docker engine with Compose v2. Follow the [README]
 Build from the repository root.
 
 ```sh
-docker build -t tuc-mail:0.1.0 .
+docker build -t tuc-mail:0.2.0 .
 ```
 
 ## Local stdio and login check
@@ -16,14 +16,14 @@ On Linux and macOS, set `config` to the absolute private file path. Run as the f
 config="$HOME/.config/tuc-mail/mail.env"
 docker run --rm -i --read-only --user "$(id -u):$(id -g)" \
   --mount "type=bind,src=$config,dst=/run/mail.env,readonly" \
-  tuc-mail:0.1.0 check --env-file /run/mail.env
+  tuc-mail:0.2.0 check --env-file /run/mail.env
 ```
 
 On Windows with Docker Desktop and PowerShell, allow access to the specific file if prompted.
 
 ```powershell
 $config = Join-Path $env:LOCALAPPDATA 'tuc-mail\mail.env'
-docker run --rm -i --read-only --mount "type=bind,src=$config,dst=/run/mail.env,readonly" tuc-mail:0.1.0 check --env-file /run/mail.env
+docker run --rm -i --read-only --mount "type=bind,src=$config,dst=/run/mail.env,readonly" tuc-mail:0.2.0 check --env-file /run/mail.env
 ```
 
 For a local MCP client use `docker` as the executable, pass the same arguments separately and replace `check` with `stdio`. Expand paths and numeric IDs first. Keep `-i` and omit a TTY. No ports are required.

@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tu-clausthal-mail-mcp"
-version = "0.1.0"
-description = "Independent read-only MCP server for TU Clausthal Exchange mailboxes"
+version = "0.2.0"
+description = "Independent MCP server for TU Clausthal Exchange mailboxes"
 requires-python = ">=3.12"
 readme = "README.md"
 license = "MIT"

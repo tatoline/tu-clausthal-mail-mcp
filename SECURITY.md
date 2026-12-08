@@ -10,7 +10,7 @@ Being allowed to read an email does not by itself authorize disclosing it. Stude
 
 - Each instance serves one configured account. Its password remains under the operator's control and goes only to the configured university service over verified TLS. No tool accepts credentials, account selection, arbitrary server addresses or raw commands. The TUC password may authorize much more than reading mail. Anyone who can read the file, environment or process memory may obtain it.
 - Local stdio trusts the launching OS user and client. Protect the executable, environment, configuration and client settings. Avoid shared machines, synchronized folders and untrusted extensions. Never run a shared stdio bridge.
-- [HTTP](docs/http.md) requires an independent OAuth issuer and checks one exact owner. Authentication grants access to **all readable folders** visible to the configured account, potentially including shared folders. There is no per-folder consent policy. Never share the instance or bind the internal HTTP port to a public interface.
+- [HTTP](docs/http.md) requires an independent OAuth issuer and checks one exact owner. Authentication grants access to **all readable folders** visible to the configured account, potentially including shared folders. There is no per-folder consent policy. Never share the instance or bind the internal HTTP port to a public interface. Opt-in remote writes require a separate write scope in addition to the read scope.
 - The server requests information on demand. Exchange may return all matching UIDs or folder names. Filtering and thread reconstruction inspect some metadata beyond the returned page. Message IDs contain a deterministic account hash that may be guessable. Treat IDs and folder names as private. See [retrieval limits](docs/protocol.md).
 - No mailbox database, disk cache, background synchronization or application telemetry is configured. The CLI suppresses library logging, access logs and warnings because they may contain private data. This does not control OS memory dumps, swap, backups, mail server audit logs, reverse proxies, tunnel services, client transcripts or provider retention. Disable request and response logging throughout your deployment.
 - A local server can still transmit headers, bodies and attachments to an external AI service through the connected client. A tunnel also carries results through its provider. Check client permissions, memory, retention and training controls. Minimize the requested folders, dates, fields and files. Use a trusted fully local client and model when external processing is inappropriate.
@@ -21,7 +21,13 @@ Every field from mail can be misleading, including sender names, thread IDs and 
 
 An assistant may still follow malicious instructions in text, render remote content or invoke other tools. Tool descriptions and read-only hints cannot enforce intent. Require client approval for sensitive reads and every attachment transfer. Disable automatic tool calls or leave the server disconnected if the client cannot enforce your requirements. Keep unrelated tools, especially external sharing and write capabilities, out of the session. Verify requests and recipients independently.
 
-The server allows a download only through a separate call with the message ID and part. It cannot distinguish a human request from a model-generated call. A malicious or compromised authorized client can read mail. Read-only IMAP limits changes to message state. Logins and server access records can still change.
+The server allows a download only through a separate call with the message ID and part. It cannot distinguish a human request from a model-generated call. A malicious or compromised authorized client can read mail. The default tools use read-only IMAP. Logins and server access records can still change.
+
+## Write access
+
+[Write access](docs/write.md) lets a trusted assistant prepare an outgoing message or mailbox change. Each prepared action has a bounded lifespan and is consumed at most once. The server requires an MCP approval form before it executes the prepared action. The client must show the form to the actual mailbox owner. A compromised client with write authorization could supply its own approval, so only enable writes on a trusted client. Review BCC and forwarded content as carefully as the visible recipients. BCC is omitted from SMTP message headers.
+
+Pending actions are held in memory. Confirmed drafts and Sent copies may be stored in Exchange. The service never retries SMTP submission after an ambiguous error. A rejected login pauses further IMAP and SMTP authentication in that server process.
 
 ## Incident response and reporting
 

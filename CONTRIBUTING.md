@@ -17,4 +17,4 @@ Live checks are manual and opt-in. First establish that local access and any pro
 
 Before a release, review the diff, build and install the wheel in a clean environment, exercise MCP discovery, run the checks above, review dependency advisories and scan tracked files and full Git history for secrets. Verify documentation against actual client tests. Record unverified services and limitations.
 
-Keep the initial API read-only. Any future writes need a separate opt-in configuration, narrowly scoped authorization, explicit confirmation of consequential actions and tests that default installations remain read-only.
+Keep default installations read-only. Write tools require explicit opt-in, a separate OAuth scope for remote access, user approval, and tests for both successful and rejected operations.

@@ -25,6 +25,12 @@ From the checkout, using the `config` variable in the README, start the service.
 uv run --no-sync tuc-mail http --env-file "$config"
 ```
 
+## Optional remote writes
+
+Follow the [write setup](write.md) to set `TUC_ENABLE_WRITES` and configure the mailbox address. Also set `MCP_ENABLE_WRITES=true` for this endpoint. Add `mail.write` to your OAuth client grant and token scope alongside `mail.read`. Write-enabled HTTP endpoints require both scopes for MCP requests. Read-only endpoints keep the existing scope. The server verifies the token subject and binds prepared actions to the OAuth client ID.
+
+The client needs form elicitation over MCP 2026-07-28 or later for this stateless HTTP endpoint. Test approval and cancellation before relying on writes in a vendor client. Proxy request limits must allow up to 3 MiB if you send attachments.
+
 ## Network boundary
 
 The internal service listens on `127.0.0.1:8000` by default and speaks cleartext HTTP only on that private hop. Use a trusted same-host TLS reverse proxy with a valid certificate for the canonical resource. Forward `/mcp` and `/.well-known/oauth-protected-resource/mcp` to loopback. Preserve the canonical Host, Authorization and MCP headers, including protocol version. Disable proxy body/header logging, caching and buffering. Apply rate limits, request size limits and timeouts. Never forward the plain HTTP port directly to the internet. The `--container` switch is only for an isolated container with loopback-only host publishing.

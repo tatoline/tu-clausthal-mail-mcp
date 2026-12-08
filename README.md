@@ -6,7 +6,7 @@ Read your TU Clausthal Exchange mailbox from an MCP client. Each student runs a 
 
 ## What works
 
-The server provides ten read-only tools. It cannot send mail, create drafts, move messages, delete mail or change read flags. There is no background sync, mailbox database, analytics or shared account service.
+The server starts in read-only mode with ten tools. With [write access enabled](docs/write.md), it can send and forward mail, reply or reply-all, save and send drafts, change read and starred flags, move messages, use Trash, and create or rename folders. Each mailbox change requires review and confirmation. There is no background sync, mailbox database, analytics or shared account service.
 
 | Tool | Result |
 | --- | --- |
@@ -21,7 +21,7 @@ The server provides ten read-only tools. It cannot send mail, create drafts, mov
 | `list_attachments` | MIME parts, filenames, types, inline status and encoded sizes |
 | `get_attachment` | One explicitly selected, size-limited file as base64 |
 
-The official Python MCP client has been tested over stdio and authenticated Streamable HTTP. MCP Inspector 2.17 also discovered the tools from a clean wheel installation over stdio. All ten tools have run against a fictional TLS IMAP server. Live TU Exchange, ChatGPT, Secure MCP Tunnel, Claude Desktop and a production OAuth provider remain unverified. See [protocol notes and limits](docs/protocol.md).
+The official Python MCP client has been tested over stdio and authenticated Streamable HTTP. The write suite uses a loopback SMTP server and checks confirmation, replay, and mailbox behavior. Live IMAP login has been confirmed on one TU account. Live SMTP delivery, ChatGPT, Secure MCP Tunnel, Claude Desktop and a production OAuth provider remain unverified. See [protocol notes and limits](docs/protocol.md).
 
 ## Install locally
 
@@ -61,7 +61,7 @@ nano "$config"
 
 Set `TUC_USERNAME` to the **short TUC user ID**. The server adds the `tu-clausthal\` prefix. Put the TUC password inside single quotes in `TUC_PASSWORD`. Inside single quotes, write a literal apostrophe as `\'` and a backslash as `\\`. Save as UTF-8. Restrict file access to your OS account and trusted administrators. Keep it out of cloud sync and source control.
 
-Alternatively, supply those two environment variables through a trusted process manager and omit `--env-file`. Environment variables override file values. The server never searches for a dotenv file. It needs no email address, SMTP settings or Microsoft Graph credentials.
+Alternatively, supply those two environment variables through a trusted process manager and omit `--env-file`. Environment variables override file values. The server never searches for a dotenv file. Read-only mode needs only the two login fields. Opt in to [write access](docs/write.md) for mailbox changes. Composing and sending also need your primary mailbox address.
 
 After reviewing the [university guidance](docs/protocol.md#university-settings), run this explicit live login check in the same terminal. It reads no messages.
 

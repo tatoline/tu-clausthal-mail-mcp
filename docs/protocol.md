@@ -9,12 +9,12 @@ The [student overview](https://www.rz.tu-clausthal.de/en/for-students/cloud-comm
 | Setting | Documented value |
 | --- | --- |
 | Incoming | `exchange.tu-clausthal.de`, IMAP 993, implicit SSL/TLS |
-| Outgoing | Same host, submission 587 with STARTTLS. Unused in this release. |
+| Outgoing | Same host, submission 587 with verified STARTTLS for opt-in sending. |
 | Login | `tu-clausthal\TUC-User` and normal TUC password |
 
 The host and port are fixed to avoid sending university credentials to a configurable destination. Python checks the certificate chain against trusted CAs and verifies the hostname, with a TLS 1.2 minimum. The RZ publishes certificate information. No static fingerprint is pinned. No client certificate requirement or universal off-campus VPN requirement was established from the mail setup guide. Off-campus access and account-specific restrictions remain untested. Consult [RZ VPN guidance](https://doku.tu-clausthal.de/doku.php?id=netzwerk_und_internet:vpn:virtual_private_network:start) and support if needed.
 
-The guide specifies password authentication without promising individual IMAP capabilities. The client uses SASL PLAIN when advertised, otherwise permitted IMAP LOGIN with an ASCII password. It never retries a rejected login with another mechanism. A non-ASCII password needs PLAIN. Socket operations time out after 15 seconds each. A rejected login pauses authentication in that process until restart. No live capability probe or university account was used for development. No Graph, Microsoft 365, OAuth mail login, webmail scraping or legacy host fallback is assumed.
+The guide specifies password authentication without promising individual IMAP capabilities. The client uses SASL PLAIN when advertised, otherwise permitted IMAP LOGIN with an ASCII password. It never retries a rejected login with another mechanism. A non-ASCII password needs PLAIN. Socket operations time out after 15 seconds each. A rejected login pauses authentication in that process until restart. Live IMAP login was confirmed on one account. Automated tests use fictional mail only. SMTP uses an advertised PLAIN or LOGIN authentication method after STARTTLS, and live SMTP delivery remains unverified. No Graph, Microsoft 365, OAuth mail login, webmail scraping or legacy host fallback is assumed.
 
 ## MCP and transport choices
 
