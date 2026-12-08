@@ -45,10 +45,17 @@ class LoopbackSMTP(socketserver.BaseRequestHandler):
                         b"535 Rejected\r\n" if self.server.reject_auth else b"235 Accepted\r\n"
                     )
                 elif command == b"mail":
-                    assert tls and value == b"from:<sender@example.net>"
+                    keyword, _, address = value.partition(b":")
+                    assert (
+                        tls
+                        and keyword.lower() == b"from"
+                        and address == b"<sender@example.net>"
+                    )
                     response = b"250 Sender accepted\r\n"
                 elif command == b"rcpt":
-                    self.server.recipients.append(value)
+                    keyword, _, address = value.partition(b":")
+                    assert keyword.lower() == b"to"
+                    self.server.recipients.append(address)
                     response = (
                         b"550 Rejected\r\n"
                         if self.server.reject_recipient and b"blind" in value
@@ -143,7 +150,7 @@ def test_smtp_starttls_before_credentials_and_bcc_envelope(local_smtp):
         b"rcpt",
         b"data",
     ]
-    assert local_smtp.recipients == [b"to:<reader@example.net>", b"to:<blind@example.net>"]
+    assert local_smtp.recipients == [b"<reader@example.net>", b"<blind@example.net>"]
     parsed = BytesParser(policy=policy.default).parsebytes(local_smtp.wire)
     assert parsed["Bcc"] is None
     assert parsed.get_content().strip() == "Grüße"
