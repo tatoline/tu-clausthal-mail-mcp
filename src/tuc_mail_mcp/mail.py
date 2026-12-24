@@ -276,13 +276,20 @@ class Mailbox:
                     truncated = True
                     break
                 size = min(remaining, p.size + 1)
-                raw = payload(
-                    fetch_one(client, email_id.uid, [peek(p.section, size)]), p.section, size
-                )
+                row = fetch_one(client, email_id.uid, [peek(p.section, size)])
+                # Exchange can advertise a text part but return an explicit IMAP NIL.
+                # Keep any other text, without relaxing header or attachment checks.
+                field = f"BODY[{p.section}]<0>".encode()
+                if field in row and row[field] is None:
+                    truncated = True
+                    continue
+                raw = payload(row, p.section, size)
                 remaining -= len(raw)
                 partial = len(raw) < p.size
                 truncated |= partial
                 text.append(mime.body_text(p, raw, partial))
+            if body and not text:
+                raise MailError("Message body unavailable.")
             return Message(
                 headers=items[0],
                 body="\n\n".join(text),

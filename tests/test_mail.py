@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from imapclient.imapclient import literal
+from imapclient.response_types import BodyData
 from test_mime import PLAIN, TREE
 
 from tuc_mail_mcp import mime
@@ -132,3 +133,40 @@ def test_stale_or_foreign(box, change):
     with pytest.raises(MailError):
         service.read_email(key.model_copy(update=change))
     client.fetch.assert_not_called()
+
+
+@pytest.mark.parametrize("nil_first", [False, True])
+def test_nil_text_section_preserves_other_text(box, nil_first):
+    service, client, key = box
+    fetch = client.fetch.side_effect
+    plain = (*PLAIN[:6], 5, 1)
+    spacer = (*PLAIN[:6], 2, 1)
+
+    def multipart(uids, fields):
+        rows = fetch(uids, fields)
+        row = rows[key.uid]
+        parts = (spacer, plain) if nil_first else (plain, spacer)
+        row[b"BODYSTRUCTURE"] = BodyData.create((*parts, b"MIXED"))
+        row[b"BODY[1]<0>"] = None if nil_first else b"hello"
+        row[b"BODY[2]<0>"] = b"hello" if nil_first else None
+        return rows
+
+    client.fetch.side_effect = multipart
+    result = service.read_email(key)
+    assert result.body == "hello"
+    assert result.truncated
+
+
+@pytest.mark.parametrize("bad", [None, b"x" * 52, "invalid"])
+def test_unavailable_or_invalid_only_body_fails(box, bad):
+    service, client, key = box
+    fetch = client.fetch.side_effect
+
+    def invalid(uids, fields):
+        rows = fetch(uids, fields)
+        rows[key.uid][b"BODY[1.1]<0>"] = bad
+        return rows
+
+    client.fetch.side_effect = invalid
+    with pytest.raises(MailError):
+        service.read_email(key)
