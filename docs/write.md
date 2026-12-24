@@ -29,12 +29,22 @@ If a client cannot display the confirmation form, the write does not go through.
 | `create_draft` | A new draft in Exchange. Recipients can be added later. |
 | `update_draft` | A full replacement for a stored draft. The prior copy goes to Trash after the save. |
 | `send_draft` | A stored draft converted to plain text, with supported attachments. After submission, the draft goes to Trash if available. |
-| `reply_to_email` | A threaded reply using Reply-To or From, with optional reply-all and files |
+| `reply_to_email` | A threaded reply using Reply-To or From, with optional reply-all and files. Set `save_as_draft=true` to save it in Drafts on approval. |
 | `forward_email` | A text forward. Set `include_original` to attach the entire original `.eml` with its headers and files. |
 | `set_email_flags` | Mark one message read, unread, starred or unstarred |
 | `move_email` | Move one message to a named folder, such as Archive |
 | `trash_email` | Move one message to Trash. You can restore it with `move_email`. |
 | `create_folder` and `rename_folder` | Create or rename an IMAP folder |
+
+## Reply drafts
+
+Use the original message's `email_id` from search or a folder listing. Call `reply_to_email` with that ID, the new `body` and `save_as_draft=true`. Set `reply_all=true` only if you want to include the original To and CC recipients. Add any new files via `attachments`. The original files are left untouched.
+
+The first call only returns a preview. For a draft, check that it says “Save a threaded reply” and names the Drafts folder. Approving that action with `confirm_mail_action` stores the reply without sending it. The original message's flags stay unchanged. Discard a preview with `cancel_mail_action` to leave the mailbox unchanged.
+
+If you omit `save_as_draft` or set it to `false`, the preview says “Send a reply” and approval **sends** the message. Cancel that action and prepare a new one if you meant to save a draft. A missing or invalid original Message-ID prevents a threaded draft. The server never falls back to sending.
+
+The saved reply carries the original Message-ID in `In-Reply-To` and the thread history in `References`. Both survive `update_draft`. As with any replacement, supply the complete message including the attachments you want to keep. Sending later with `send_draft` requires separate approval.
 
 ## Limits and failure handling
 

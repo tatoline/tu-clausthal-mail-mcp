@@ -115,7 +115,7 @@ class Actions:
         if email_id.folder != destination:
             raise MailError("Select a message from the configured Drafts folder.")
         previous, _ = self.mail.summary(email_id)
-        draft = self.mail.compose(message, draft=True)
+        draft = self.mail.replace_draft(message, previous)
         return self.prepare(
             f"Replace draft {previous.subject!r} in {destination!r}\n\n{draft.preview}",
             partial(self.mail.store_draft, draft, destination, email_id),
@@ -137,11 +137,21 @@ class Actions:
         body: PlainBody,
         reply_all: bool = False,
         attachments: Files | None = None,
+        save_as_draft: StrictBool = False,
     ) -> Prepared:
-        """Prepare a reply using Reply-To or From and keep the original message thread.
-        With reply_all, include original To and CC recipients. Call confirm_mail_action to review and send."""
+        """Preview a threaded reply using Reply-To or From. Use save_as_draft=true for a reply draft.
+        With reply_all, include original To and CC recipients. No change until confirm_mail_action.
+        Approval saves to Drafts without sending if save_as_draft=true, otherwise it sends the reply."""
         self.principal()
-        prepared = self.mail.reply(email_id, body, reply_all, attachments or [])
+        prepared = self.mail.reply(
+            email_id, body, reply_all, attachments or [], draft=save_as_draft
+        )
+        if save_as_draft:
+            dst = self.mail.folder("drafts")
+            return self.prepare(
+                f"Save a threaded reply to {dst!r} without sending\n\n{prepared.preview}",
+                partial(self.mail.store_draft, prepared, dst),
+            )
         return self.prepare(
             f"Send a reply\n\n{prepared.preview}", partial(self.mail.submit, prepared)
         )

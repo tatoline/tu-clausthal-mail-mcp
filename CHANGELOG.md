@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added `save_as_draft` to `reply_to_email` for threaded replies and reply-all drafts. Editing a reply draft preserves its parent and thread history.
+
 ## 0.2.0
 
 - Added opt-in send, draft, reply, forward, flags, folder moves, Trash, folder creation and folder renaming.

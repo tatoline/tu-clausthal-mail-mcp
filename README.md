@@ -33,7 +33,7 @@ These tools prepare an action for review. Use `confirm_mail_action` to approve i
 | `create_draft` | Prepare a new draft in Exchange |
 | `update_draft` | Prepare a replacement for a saved draft |
 | `send_draft` | Prepare a saved draft for sending |
-| `reply_to_email` | Prepare a threaded reply or reply-all |
+| `reply_to_email` | Preview a reply or reply-all. Set `save_as_draft=true` to save it in the original thread on approval. |
 | `forward_email` | Prepare a text forward or attach the complete original message |
 | `set_email_flags` | Prepare marking a message read, unread, starred or unstarred |
 | `move_email` | Prepare moving a message to another folder |
