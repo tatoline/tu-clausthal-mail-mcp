@@ -20,6 +20,7 @@ from .compose import (
     Outgoing,
     OutgoingFile,
     build_message,
+    safe_message_id,
 )
 from .connection import MailError
 from .mail import HEADER, Mailbox, fetch_one, payload, peek
@@ -116,6 +117,22 @@ class WriteMailbox:
     def compose(self, message: Compose, *, draft: bool = False) -> Outgoing:
         return build_message(self.sender, message, draft=draft)
 
+    def replace_draft(self, message: Compose, previous: Summary) -> Outgoing:
+        """Keep the original parent when replacing a draft, not the old draft's own ID."""
+        if previous.headers_truncated:
+            raise MailError("Draft headers are too large to preserve the reply thread safely.")
+        if not previous.in_reply_to:
+            return self.compose(message, draft=True)
+        if len(previous.in_reply_to) != 1 or not safe_message_id(previous.in_reply_to[0]):
+            raise MailError("Cannot safely identify the parent of this reply draft.")
+        return build_message(
+            self.sender,
+            message,
+            draft=True,
+            reply_to=previous.in_reply_to[0],
+            references=tuple(previous.references),
+        )
+
     def store_draft(
         self,
         message: Outgoing,
@@ -207,6 +224,8 @@ class WriteMailbox:
         body: str,
         reply_all: bool,
         files: list[OutgoingFile],
+        *,
+        draft: bool = False,
     ) -> Outgoing:
         sender = self.sender
         original, targets = self.summary(key, reply_to=True)
@@ -214,7 +233,11 @@ class WriteMailbox:
             raise MailError(
                 "The original headers are too large to determine reply recipients safely."
             )
+        if draft and not safe_message_id(original.message_id):
+            raise MailError("A threaded reply draft requires a valid original Message-ID.")
         to = targets or addresses(original.sender)
+        if not to:
+            raise MailError("Could not determine a reply recipient.")
         cc: list[str] = []
         if reply_all:
             seen = {sender.lower(), *(address.lower() for address in to)}
@@ -229,6 +252,7 @@ class WriteMailbox:
         return build_message(
             sender,
             message,
+            draft=draft,
             reply_to=original.message_id,
             references=tuple(original.references or original.in_reply_to),
         )

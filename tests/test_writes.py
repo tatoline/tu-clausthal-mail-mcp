@@ -232,6 +232,142 @@ def test_reply_all_uses_reply_to_and_preserves_thread():
     assert parsed["References"] == "<prior@example.net> <original@example.net>"
 
 
+@pytest.mark.parametrize("reply_all,approve", [(False, True), (True, True), (False, False)])
+def test_mcp_threaded_reply_draft(reply_all, approve):
+    async def run():
+        mail = writable(TUC_DRAFTS_FOLDER="Entwürfe")
+        key = MessageId(account=mail.mail.account, folder="INBOX", uidvalidity=1, uid=2)
+        server = local_server(mail.mail)
+        register_writes(server, mail)
+        prompts = []
+
+        async def answer(_context, params):
+            prompts.append(params.message)
+            return ElicitResult(action="accept", content={"approve": approve})
+
+        with (
+            patch("tuc_mail_mcp.connection.IMAPClient") as imap,
+            patch.object(mail.submission, "send") as send,
+        ):
+            exchange = imap.return_value
+            exchange.list_folders.return_value = [((), b"/", "Entwürfe")]
+            exchange.select_folder.return_value = {b"UIDVALIDITY": 1}
+            exchange.append.return_value = b"[APPENDUID 1 77] APPEND completed"
+            section = HEADER.replace("(FROM ", "(FROM REPLY-TO ")
+            original = (
+                b"From: author@example.net\r\nReply-To: reply@example.net\r\n"
+                b"To: sender@example.net, colleague@example.net\r\n"
+                b"Cc: colleague@example.net\r\nSubject: Re: Lab\r\n"
+                b"Message-ID: <parent@example.net>\r\nReferences: <prior@example.net>\r\n\r\n"
+            )
+            exchange.fetch.return_value = {
+                2: {b"FLAGS": (), f"BODY[{section}]<0>".encode(): original}
+            }
+            async with Client(server, elicitation_callback=answer) as client:
+                tools = {t.name: t for t in (await client.list_tools()).tools}
+                schema = tools["reply_to_email"].input_schema["properties"]["save_as_draft"]
+                assert schema["type"] == "boolean" and schema["default"] is False
+                args = {
+                    "email_id": key.model_dump(),
+                    "body": "Draft only.",
+                    "attachments": MESSAGE["attachments"],
+                    "reply_all": reply_all,
+                    "save_as_draft": True,
+                }
+                result = await client.call_tool("reply_to_email", args)
+                assert not result.is_error
+                preview = result.structured_content["preview"]
+                assert preview.startswith("Save a threaded reply to 'Entwürfe' without sending")
+                assert "To: reply@example.net" in preview and "Übung.txt" in preview
+                assert ("colleague@example.net" in preview) == reply_all
+                exchange.append.assert_not_called()
+                send.assert_not_called()
+                exchange.select_folder.assert_called_once_with("INBOX", readonly=True)
+                action = {"action_id": result.structured_content["action_id"]}
+                saved = await client.call_tool("confirm_mail_action", action)
+                assert prompts == [preview]
+                send.assert_not_called()
+                exchange.add_flags.assert_not_called()
+                exchange.move.assert_not_called()
+                if not approve:
+                    assert saved.is_error
+                    exchange.append.assert_not_called()
+                    return
+                assert saved.structured_content["status"] == "draft_saved"
+                assert saved.structured_content["email_id"]["uid"] == 77
+                assert (await client.call_tool("confirm_mail_action", action)).is_error
+                exchange.append.assert_called_once()
+                folder, wire, flags = exchange.append.call_args.args
+                assert folder == "Entwürfe" and flags == [b"\\Draft", b"\\Seen"]
+                draft = BytesParser(policy=policy.default).parsebytes(wire)
+                assert draft["Subject"] == "Re: Lab"
+                assert draft["To"] == "reply@example.net"
+                assert draft["Cc"] == ("colleague@example.net" if reply_all else None)
+                assert draft["In-Reply-To"] == "<parent@example.net>"
+                assert draft["References"] == "<prior@example.net> <parent@example.net>"
+                assert draft.get_body().get_content().strip() == "Draft only."
+                assert next(draft.iter_attachments()).get_payload(decode=True) == b"hello"
+
+    asyncio.run(run())
+
+
+def test_edit_reply_draft_keeps_original_parent():
+    mail = writable()
+    key = MessageId(account=mail.mail.account, folder="Drafts", uidvalidity=3, uid=4)
+    previous = Summary(
+        id=key,
+        sender=mail.sender,
+        recipients="parent@example.net",
+        cc="",
+        subject="Re: Lab",
+        date=None,
+        unread=False,
+        message_id="<draft@example.net>",
+        headers_truncated=False,
+        in_reply_to=["<parent@example.net>"],
+        references=["<prior@example.net>", "<parent@example.net>"],
+    )
+    with (
+        patch.object(mail, "folder", return_value="Drafts"),
+        patch.object(mail, "summary", return_value=(previous, [])),
+        patch.object(mail, "store_draft") as save,
+    ):
+        actions = Actions(mail, remote=False)
+        prepared = actions.update_draft(key, Compose.model_validate(MESSAGE))
+        save.assert_not_called()
+        actions.lookup(prepared.action_id, consume=True).perform()
+        outgoing, folder, replaced = save.call_args.args
+        assert folder == "Drafts" and replaced == key
+        parsed = BytesParser(policy=policy.default).parsebytes(outgoing.wire)
+        assert parsed["In-Reply-To"] == "<parent@example.net>"
+        assert parsed["References"] == "<prior@example.net> <parent@example.net>"
+        assert parsed["Bcc"] == "private@example.net"
+
+
+def test_reply_draft_missing_message_id_never_queues_send():
+    mail = writable()
+    key = MessageId(account=mail.mail.account, folder="INBOX", uidvalidity=1, uid=2)
+    original = Summary(
+        id=key,
+        sender="parent@example.net",
+        recipients=mail.sender,
+        cc="",
+        subject="Lab",
+        date=None,
+        unread=False,
+        message_id=None,
+        headers_truncated=False,
+        in_reply_to=[],
+        references=[],
+    )
+    actions = Actions(mail, remote=False)
+    with patch.object(mail, "summary", return_value=(original, [])):
+        with pytest.raises(MailError, match="Message-ID"):
+            actions.reply_to_email(key, "Text", save_as_draft=True)
+        assert not actions.pending
+        assert actions.reply_to_email(key, "Text").preview.startswith("Send a reply")
+
+
 def test_replace_draft_and_send_from_exchange():
     mail = writable(
         TUC_SAVE_SENT=False, TUC_DRAFTS_FOLDER="Entwürfe", TUC_TRASH_FOLDER="Papierkorb"
